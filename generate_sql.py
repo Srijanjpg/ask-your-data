@@ -6,6 +6,7 @@ from openai import OpenAI
 
 from demo_config import DB_USER
 from validate_sql import APPROVED_METRICS, identify_october_metric
+from demo_config import DB_NAME, DB_USER
 
 
 def ask_october_metric(question, metric=None):

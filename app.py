@@ -2,9 +2,9 @@ import psycopg
 import streamlit as st
 from openai import OpenAIError
 
-from demo_config import DB_USER, SCOPE_LABEL
 from generate_sql import ask_october_metric
 from validate_sql import identify_october_metric
+from demo_config import DB_NAME, DB_USER, SCOPE_LABEL
 
 
 CATEGORY_QUERY = """
@@ -30,7 +30,7 @@ st.subheader("Which categories had the highest gross sales?")
 
 if st.button("Run question"):
     try:
-        with psycopg.connect(dbname="ask_your_data", user=DB_USER) as conn:
+        with psycopg.connect(dbname=DB_NAME, user=DB_USER) as conn:
             with conn.cursor() as cur:
                 cur.execute(CATEGORY_QUERY)
                 rows = cur.fetchall()
