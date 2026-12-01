@@ -62,3 +62,16 @@ jobs:
         env:
           PGPASSWORD: ${{ env.CI_DB_PASSWORD }}
         run: python -m unittest discover -v
+      
+      - name: Build and check the Streamlit container
+        run: |
+          docker build -t ask-your-data:ci .
+          docker run -d --name streamlit-ci \
+            -p 127.0.0.1:8502:8501 ask-your-data:ci
+
+          if ! curl --fail --silent --show-error \
+              --retry 15 --retry-delay 2 --retry-connrefused \
+              http://127.0.0.1:8502/_stcore/health; then
+            docker logs streamlit-ci
+            exit 1
+          fi
