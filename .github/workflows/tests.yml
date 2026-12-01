@@ -69,9 +69,22 @@ jobs:
           docker run -d --name streamlit-ci \
             -p 127.0.0.1:8502:8501 ask-your-data:ci
 
-          if ! curl --fail --silent --show-error \
-              --retry 15 --retry-delay 2 --retry-connrefused \
-              http://127.0.0.1:8502/_stcore/health; then
-            docker logs streamlit-ci
-            exit 1
-          fi
+          for attempt in {1..20}; do
+            if curl --fail --silent --max-time 2 \
+                http://127.0.0.1:8502/_stcore/health; then
+              echo "Streamlit is healthy."
+              exit 0
+            fi
+
+            if [ "$(docker inspect -f '{{.State.Running}}' streamlit-ci)" != "true" ]; then
+              echo "Streamlit container exited during startup."
+              break
+            fi
+
+            echo "Waiting for Streamlit (attempt $attempt/20)..."
+            sleep 2
+          done
+
+          docker inspect -f 'Status={{.State.Status}} ExitCode={{.State.ExitCode}}' streamlit-ci
+          docker logs streamlit-ci
+          exit 1
