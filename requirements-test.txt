@@ -1,0 +1,2 @@
+psycopg[binary]==3.3.9
+sqlglot==30.36.0

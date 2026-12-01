@@ -1,0 +1,64 @@
+name: Test Ask Your Data
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: ask_your_data_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_admin_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ask_your_data_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGDATABASE: ask_your_data_test
+      CI_DB_PASSWORD: ci_app_only
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Create database roles
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i -e CI_DB_PASSWORD "$POSTGRES_CONTAINER" \
+            psql -X -v ON_ERROR_STOP=1 -U postgres -d "$PGDATABASE" \
+            < db/ci_roles.sql
+
+      - name: Restore sales fixture
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_CONTAINER" \
+            psql -X -v ON_ERROR_STOP=1 --single-transaction \
+            -U postgres -d "$PGDATABASE" < db/sales_fixture.sql
+
+      - name: Run SQL validation and access tests
+        env:
+          PGPASSWORD: ${{ env.CI_DB_PASSWORD }}
+        run: python -m unittest discover -v
