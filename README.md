@@ -44,17 +44,27 @@ flowchart TD
 
 ## Evaluation
 
-**Observed live result: 5/5 questions answered correctly** in the North demo with GPT-5-mini. The evaluation passed only the question to the runner. It compared both the detected metric and the database result against a hand-checked answer.
+## Evaluation
 
-| Evaluation question | Expected answer | Observed |
-|---|---:|---|
-| How many units did we sell in October 2026? | 11 units | Pass |
-| What was the total quantity sold during October 2026? | 11 units | Pass |
-| How many sales transactions were there in October 2026? | 4 transactions | Pass |
-| How many individual sales records are there for October 2026? | 4 transactions | Pass |
-| What were our gross sales in October 2026? | ₹1,800 gross sales | Pass |
+GPT-5-mini passed **30/30 cases** in a live evaluation against the local
+PostgreSQL sales fixture. The benchmark used 15 distinct questions about
+October 2026 sales. Each question ran once as a North manager and once as
+a national analyst. The model received only the question. A case passed
+when both the selected calculation and the returned value matched the
+hand-checked expectation.
 
-This result covers **five phrasings, three calculations and one month**. An approved query can still answer the wrong business question, which is why the evaluation checks the metric as well as the number. Fresh runs can vary.
+| Metric | Questions | North expected | National expected | Passed |
+|---|---:|---:|---:|---:|
+| Units sold | 5 | 11 | 19 | 10/10 |
+| Transaction count | 5 | 4 | 5 | 10/10 |
+| Gross sales | 5 | ₹1,800 | ₹2,600 | 10/10 |
+
+For example, “How many items did we sell?” should sum quantities, while
+“How many times did a sale occur?” should count transactions. A single
+South-region sale adds eight items and ₹800, so the same question also
+has different correct answers depending on the database login.
+
+[Evaluation script](evaluate.py) · [Recorded run](october-evaluation.txt)
 
 ### What CI verifies on every push and pull request
 
@@ -139,6 +149,6 @@ PGDATABASE=ask_your_data ASK_DATA_DB_USER=north_app python evaluate.py
 
 ## Deployment status and next steps
 
-The model runs on **Azure OpenAI**. The fixture and both regional access scopes have been verified on **Azure Database for PostgreSQL Flexible Server**. The **Streamlit application** runs locally or in Docker; GitHub Actions builds and smoke-tests the container.
+The model runs on **Azure OpenAI**. The fixture and both regional access scopes have been verified on **Azure Database for PostgreSQL Flexible Server**.Streamlit is hosted on Azure Container Apps with IP-restricted browser access; GitHub Actions builds and smoke-tests the container.
 
 Planned work includes hosting the Streamlit container on Azure and expanding the benchmark to 15–20 questions with additional reporting periods and edge cases.
