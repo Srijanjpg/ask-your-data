@@ -1,4 +1,5 @@
 # Ask Your Data
+**[Open the live demo ↗](https://ask-your-data.ambitiousbay-64201b25.uaenorth.azurecontainerapps.io)**
 
 **Natural-language retail analytics with Azure OpenAI and PostgreSQL row-level security.**
 
