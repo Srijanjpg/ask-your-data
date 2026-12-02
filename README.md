@@ -151,4 +151,4 @@ PGDATABASE=ask_your_data ASK_DATA_DB_USER=north_app python evaluate.py
 
 The model runs on **Azure OpenAI**. The fixture and both regional access scopes have been verified on **Azure Database for PostgreSQL Flexible Server**.Streamlit is hosted on Azure Container Apps with IP-restricted browser access; GitHub Actions builds and smoke-tests the container.
 
-Planned work includes hosting the Streamlit container on Azure and expanding the benchmark to 15–20 questions with additional reporting periods and edge cases.
+
