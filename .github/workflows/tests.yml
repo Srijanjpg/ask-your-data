@@ -4,6 +4,7 @@ on: [push, pull_request]
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   test:
@@ -11,7 +12,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+        image: postgres:18G
         env:
           POSTGRES_DB: ask_your_data_test
           POSTGRES_USER: postgres
@@ -88,3 +89,14 @@ jobs:
           docker inspect -f 'Status={{.State.Status}} ExitCode={{.State.ExitCode}}' streamlit-ci
           docker logs streamlit-ci
           exit 1
+      
+      - name: Publish tested image to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA::7}"
+          docker tag ask-your-data:ci "$image"
+          docker push "$image"
+          echo "Published image: \`$image\`" >> "$GITHUB_STEP_SUMMARY"  
